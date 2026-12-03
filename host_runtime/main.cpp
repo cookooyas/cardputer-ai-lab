@@ -1,12 +1,12 @@
 #include <iostream>
-#include "type_sizes.h"
+#include "pointer_lab.h"
 
 int main()
 {
 
     char report[384];
 
-    tinyai::format_type_report(report, sizeof(report));
+    tinyai::format_pointer_report(report, sizeof(report));
 
     std::cout << report << std::endl;
 

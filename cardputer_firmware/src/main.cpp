@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include <M5Cardputer.h>
-#include "type_sizes.h"
+#include "pointer_lab.h"
 
 void setup()
 {
@@ -24,8 +24,7 @@ void setup()
 
     char report[384];
 
-    tinyai::format_type_report(report, sizeof(report));
-
+    tinyai::format_pointer_report(report, sizeof(report));
     lcd.print(report);
 }
 

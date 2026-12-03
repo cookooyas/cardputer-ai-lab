@@ -1,30 +1,31 @@
 #include <iostream>
-#include "memory_lab.h"
+#include <cstdlib>
+#include "memory/arena_lab.h"
 
 int main()
 {
 
+    const std::size_t capacity = 256 * 1024;
+
+    void *buffer = std::malloc(capacity);
+
+    if (buffer == nullptr)
+    {
+        std::cerr << "Arena allocation failed\n";
+        return 1;
+    }
+
     char report[384];
 
-    tinyai::format_memory_report(report, sizeof(report));
+    tinyai::format_arena_report(
+        buffer,
+        capacity,
+        report,
+        sizeof(report));
 
     std::cout << report << std::endl;
 
+    std::free(buffer);
+
     return 0;
 }
-
-/*
-char      : 1 B
-int       : 4 B
-long      : 4 B
-long long : 8 B
-float     : 4 B
-double    : 8 B
-pointer   : 8 B
-size_t    : 8 B
-array     : 12 B
-
-a[0]: 00000063751ff7e4
-a[1]: 00000063751ff7e8
-a[2]: 00000063751ff7ec
-*/

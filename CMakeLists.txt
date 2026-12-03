@@ -10,6 +10,7 @@ add_library(tinyai STATIC
     inference_core/type_sizes.cpp
     inference_core/pointer_lab.cpp
     inference_core/memory_lab.cpp
+    inference_core/memory/memory_arena.cpp
 )
 
 target_include_directories(tinyai PUBLIC

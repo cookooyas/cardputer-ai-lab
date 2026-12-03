@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <M5Cardputer.h>
 #include <esp_heap_caps.h>
-#include "memory/arena_lab.h"
+#include "profiles/profile_lab.h"
 
 const uint32_t CAPS =
     MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -26,8 +26,10 @@ void setup()
     lcd.setTextSize(1);
     lcd.setCursor(5, 5);
 
-    const std::size_t capacity = 256 * 1024;
+    const tinyai::HardwareProfile profile =
+        tinyai::cardputer_profile();
 
+    const std::size_t capacity = profile.arena_bytes;
     // Arena 확보 이전 Heap
     std::size_t before =
         heap_caps_get_free_size(CAPS);
@@ -47,9 +49,9 @@ void setup()
 
     char report[384];
 
-    tinyai::format_arena_report(
+    tinyai::format_profile_report(
         buffer,
-        capacity,
+        profile,
         report,
         sizeof(report));
 

@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# C/C++ build
+build/
+*.exe
+*.o
+*.obj
+
+# PlatformIO
+.pio/
+
+# VSCode
+.vscode/

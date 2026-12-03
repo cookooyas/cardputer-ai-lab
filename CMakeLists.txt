@@ -9,6 +9,7 @@ add_library(tinyai STATIC
     inference_core/operators.cpp
     inference_core/type_sizes.cpp
     inference_core/pointer_lab.cpp
+    inference_core/memory_lab.cpp
 )
 
 target_include_directories(tinyai PUBLIC

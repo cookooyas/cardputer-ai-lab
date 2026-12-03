@@ -1,12 +1,12 @@
 #include <iostream>
-#include "pointer_lab.h"
+#include "memory_lab.h"
 
 int main()
 {
 
     char report[384];
 
-    tinyai::format_pointer_report(report, sizeof(report));
+    tinyai::format_memory_report(report, sizeof(report));
 
     std::cout << report << std::endl;
 

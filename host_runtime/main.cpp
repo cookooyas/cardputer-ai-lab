@@ -1,12 +1,30 @@
 #include <iostream>
-#include "operators.h"
+#include "type_sizes.h"
 
 int main()
 {
-    int result = tinyai::add(10, 20);
 
-    std::cout << "Cardputer AI LAB - Host" << std::endl;
-    std::cout << "Result: " << result << std::endl;
+    char report[384];
+
+    tinyai::format_type_report(report, sizeof(report));
+
+    std::cout << report << std::endl;
 
     return 0;
 }
+
+/*
+char      : 1 B
+int       : 4 B
+long      : 4 B
+long long : 8 B
+float     : 4 B
+double    : 8 B
+pointer   : 8 B
+size_t    : 8 B
+array     : 12 B
+
+a[0]: 00000063751ff7e4
+a[1]: 00000063751ff7e8
+a[2]: 00000063751ff7ec
+*/

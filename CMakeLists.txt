@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(tinyai STATIC
     inference_core/operators.cpp
+    inference_core/type_sizes.cpp
 )
 
 target_include_directories(tinyai PUBLIC

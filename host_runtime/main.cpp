@@ -1,7 +1,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
-#include "profiles/profile_lab.h"
+#include "memory/tracker_lab.h"
 
 int main(int argc, char *argv[])
 {
@@ -57,7 +57,7 @@ int main(int argc, char *argv[])
     // 4. 공통 실험 코드 실행
     char report[384];
 
-    tinyai::format_profile_report(
+    bool passed = tinyai::format_tracker_report(
         buffer,
         profile,
         report,
@@ -68,5 +68,5 @@ int main(int argc, char *argv[])
     // 5. 시스템에 메모리 반환
     std::free(buffer);
 
-    return 0;
+    return passed ? 0 : 1;
 }

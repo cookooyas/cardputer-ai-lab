@@ -9,7 +9,11 @@ namespace tinyai
         std::size_t capacity)
         : buffer_(static_cast<unsigned char *>(buffer)),
           capacity_(buffer ? capacity : 0),
-          offset_(0)
+          offset_(0),
+          peak_used_(0),
+          allocations_(0),
+          failures_(0),
+          padding_bytes_(0)
     {
     }
 
@@ -25,6 +29,7 @@ namespace tinyai
             (alignment & (alignment - 1)) != 0)
         {
 
+            ++failures_;
             return nullptr;
         }
 
@@ -33,7 +38,7 @@ namespace tinyai
             reinterpret_cast<std::uintptr_t>(
                 buffer_ + offset_);
 
-        // 3. 정렬에 필요한 Padding 계산
+        // 3. 정렬 비용 계산
         const std::size_t remainder =
             address % alignment;
 
@@ -47,33 +52,58 @@ namespace tinyai
             bytes > remaining() - padding)
         {
 
+            ++failures_;
             return nullptr;
         }
 
-        // 5. 할당 시작 위치 결정
+        // 5. 할당 위치 결정
         const std::size_t start =
             offset_ + padding;
 
-        // 6. 다음 할당 위치로 이동
         offset_ = start + bytes;
 
-        // 7. 확보한 메모리 주소 반환
+        // 6. 메모리 사용 이력 기록
+        ++allocations_;
+
+        padding_bytes_ += padding;
+
+        if (offset_ > peak_used_)
+        {
+            peak_used_ = offset_;
+        }
+
         return buffer_ + start;
     }
 
     void MemoryArena::reset()
     {
+
         offset_ = 0;
     }
 
     std::size_t MemoryArena::used() const
     {
+
         return offset_;
     }
 
     std::size_t MemoryArena::remaining() const
     {
+
         return capacity_ - offset_;
+    }
+
+    MemoryStats MemoryArena::stats() const
+    {
+
+        return {
+            capacity_,
+            used(),
+            remaining(),
+            peak_used_,
+            allocations_,
+            failures_,
+            padding_bytes_};
     }
 
 }

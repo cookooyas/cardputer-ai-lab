@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <M5Cardputer.h>
 #include <esp_heap_caps.h>
-#include "profiles/profile_lab.h"
+#include "memory/tracker_lab.h"
 
 const uint32_t CAPS =
     MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -49,7 +49,7 @@ void setup()
 
     char report[384];
 
-    tinyai::format_profile_report(
+    tinyai::format_tracker_report(
         buffer,
         profile,
         report,

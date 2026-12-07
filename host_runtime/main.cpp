@@ -1,7 +1,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
-#include "labs/math/matrix_lab.h"
+#include "labs/nn/neuron_lab.h"
 
 int main(int argc, char *argv[])
 {
@@ -57,7 +57,7 @@ int main(int argc, char *argv[])
     // 4. 공통 실험 코드 실행
     char report[384];
 
-    bool passed = tinyai::format_matrix_report(
+    bool passed = tinyai::format_neuron_report(
         buffer,
         profile,
         report,

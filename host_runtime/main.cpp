@@ -1,7 +1,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
-#include "labs/memory/tracker_lab.h"
+#include "labs/math/dot_product_lab.h"
 
 int main(int argc, char *argv[])
 {
@@ -57,7 +57,7 @@ int main(int argc, char *argv[])
     // 4. 공통 실험 코드 실행
     char report[384];
 
-    bool passed = tinyai::format_tracker_report(
+    bool passed = tinyai::format_dot_product_report(
         buffer,
         profile,
         report,

@@ -1,0 +1,24 @@
+ CMakeLists.txt                                     | 46 [32m++++++++++++++++[m[31m--[m
+ cardputer_firmware/platformio.ini                  |  3 [32m+[m[31m-[m
+ cardputer_firmware/src/main.cpp                    |  2 [32m+[m[31m-[m
+ host_runtime/main.cpp                              |  2 [32m+[m[31m-[m
+ inference_core/math/vector_ops.cpp                 | 23 [32m+++++++++[m
+ inference_core/math/vector_ops.h                   | 13 [32m++++++[m
+ inference_core/profiles/hardware_profile.cpp       | 22 [32m+++++++++[m
+ inference_core/profiles/hardware_profile.h         | 17 [32m++[m[31m-----[m
+ model_training/dot_product_lab.py                  | 23 [32m+++++++++[m
+ model_training/tensor_lab.py                       | 54 [32m++++++++++++++++++++++[m
+ .../labs/basics}/memory_lab.cpp                    |  0
+ {inference_core => tests/labs/basics}/memory_lab.h |  0
+ .../labs/basics}/pointer_lab.cpp                   |  0
+ .../labs/basics}/pointer_lab.h                     |  0
+ .../labs/basics}/type_sizes.cpp                    |  0
+ {inference_core => tests/labs/basics}/type_sizes.h |  0
+ .../arena_lab.h => tests/labs/memory/arena_lab.cpp |  6 [32m++[m[31m-[m
+ tests/labs/memory/arena_lab.h                      | 14 [32m++++++[m
+ .../labs/memory/tracker_lab.cpp                    |  7 [32m+[m[31m--[m
+ tests/labs/memory/tracker_lab.h                    | 15 [32m++++++[m
+ .../labs/profiles/profile_lab.cpp                  |  7 [32m+[m[31m--[m
+ tests/labs/profiles/profile_lab.h                  | 15 [32m++++++[m
+ tests/library.json                                 |  8 [32m++++[m
+ 23 files changed, 248 insertions(+), 29 deletions(-)

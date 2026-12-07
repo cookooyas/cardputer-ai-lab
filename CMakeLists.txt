@@ -15,7 +15,7 @@ add_library(tinyai STATIC
     inference_core/operators.cpp
     inference_core/memory/memory_arena.cpp
     inference_core/profiles/hardware_profile.cpp
-
+    inference_core/math/vector_ops.cpp
 )
 
 target_include_directories(tinyai PUBLIC
@@ -37,6 +37,7 @@ add_library(tinyai_labs STATIC
     tests/labs/memory/tracker_lab.cpp
 
     tests/labs/profiles/profile_lab.cpp
+    tests/labs/math/dot_product_lab.cpp
 
 )
 

@@ -44,7 +44,7 @@ add_library(tinyai_labs STATIC
 
     tests/labs/nn/neuron_lab.cpp
     tests/labs/nn/network_lab.cpp
-
+    tests/labs/nn/stream_model_lab.cpp
 )
 
 target_include_directories(tinyai_labs PUBLIC
@@ -56,10 +56,12 @@ target_link_libraries(tinyai_labs PUBLIC
 )
 
 
-add_executable(host_runtime
-    host_runtime/main.cpp
+add_executable(
+    storage_stream_lab
+    host_runtime/storage_stream_lab.cpp
 )
 
-target_link_libraries(host_runtime PRIVATE
-    tinyai_labs
+target_link_libraries(
+    storage_stream_lab
+    PRIVATE tinyai_labs
 )

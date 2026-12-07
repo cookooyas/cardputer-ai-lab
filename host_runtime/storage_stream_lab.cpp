@@ -1,0 +1,137 @@
+#include "storage/byte_reader.h"
+#include "profiles/hardware_profile.h"
+#include "labs/nn/stream_model_lab.h"
+
+#include <fstream>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+using namespace tinyai;
+
+class HostFileReader : public ByteReader
+{
+
+private:
+    std::ifstream file_;
+    std::size_t size_ = 0;
+
+public:
+    explicit HostFileReader(const char *path);
+
+    std::size_t size() const override;
+
+    bool read_at(
+        std::size_t offset,
+        void *destination,
+        std::size_t bytes) override;
+};
+
+HostFileReader::HostFileReader(const char *path)
+    : file_(path, std::ios::binary | std::ios::ate)
+{
+
+    if (file_)
+    {
+
+        std::streamoff end = file_.tellg();
+
+        if (end >= 0)
+        {
+            size_ = static_cast<std::size_t>(end);
+        }
+    }
+}
+
+std::size_t HostFileReader::size() const
+{
+
+    return size_;
+}
+
+bool HostFileReader::read_at(
+    std::size_t offset,
+    void *destination,
+    std::size_t bytes)
+{
+
+    // 파일 범위 검사
+    if (!destination ||
+        offset > size_ ||
+        bytes > size_ - offset)
+    {
+
+        return false;
+    }
+
+    file_.seekg(
+        static_cast<std::streamoff>(offset),
+        std::ios::beg);
+
+    if (!file_)
+    {
+        return false;
+    }
+
+    file_.read(
+        static_cast<char *>(destination),
+        static_cast<std::streamsize>(bytes));
+
+    return static_cast<bool>(file_);
+}
+
+int main(int argc, char *argv[])
+{
+
+    if (argc != 3 ||
+        std::strcmp(argv[1], "--profile") != 0)
+    {
+
+        std::printf(
+            "Usage: --profile windows|cardputer\n");
+
+        return 1;
+    }
+
+    bool windows =
+        std::strcmp(argv[2], "windows") == 0;
+
+    bool cardputer =
+        std::strcmp(argv[2], "cardputer") == 0;
+
+    if (!windows && !cardputer)
+    {
+        return 1;
+    }
+
+    HardwareProfile profile =
+        windows
+            ? windows_profile()
+            : cardputer_profile();
+
+    HostFileReader reader(
+        "model_artifacts/stream_model.bin");
+
+    void *buffer = std::malloc(
+        profile.arena_bytes);
+
+    if (!buffer)
+    {
+        return 1;
+    }
+
+    char report[384] = {};
+
+    bool passed = format_stream_model_report(
+        reader,
+        buffer,
+        profile,
+        report,
+        sizeof(report));
+
+    std::printf("%s", report);
+
+    std::free(buffer);
+
+    return passed ? 0 : 1;
+}

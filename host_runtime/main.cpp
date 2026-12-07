@@ -1,7 +1,7 @@
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
-#include "memory/tracker_lab.h"
+#include "labs/memory/tracker_lab.h"
 
 int main(int argc, char *argv[])
 {

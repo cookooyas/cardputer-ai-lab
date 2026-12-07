@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include <M5Cardputer.h>
 #include <esp_heap_caps.h>
-#include "memory/tracker_lab.h"
+#include "labs/memory/tracker_lab.h"
 
 const uint32_t CAPS =
     MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;

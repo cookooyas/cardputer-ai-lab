@@ -1,14 +1,15 @@
 #pragma once
 
-#include "memory_arena.h"
-#include "../profiles/hardware_profile.h"
+#include "tracker_lab.h"
+#include "memory/memory_arena.h"
+
 #include <cstdint>
 #include <cstdio>
 
 namespace tinyai
 {
 
-    inline bool format_tracker_report(
+    bool format_tracker_report(
         void *buffer,
         const HardwareProfile &profile,
         char *output,

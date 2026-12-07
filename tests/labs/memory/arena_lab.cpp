@@ -1,13 +1,15 @@
 #pragma once
 
-#include "memory_arena.h"
+#include "arena_lab.h"
+#include "memory/memory_arena.h"
+
 #include <cstdint>
 #include <cstdio>
 
 namespace tinyai
 {
 
-    inline void format_arena_report(
+    void format_arena_report(
         void *buffer,
         std::size_t capacity,
         char *output,

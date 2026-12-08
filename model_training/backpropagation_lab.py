@@ -1,16 +1,11 @@
+import struct
+import math
+from pathlib import Path
+
+
 # 학습 데이터
 inputs = [1.0, 2.0, 3.0, 4.0]
 targets = [2.0, 4.0, 6.0, 8.0]
-
-
-# 초기 가중치
-w1 = 0.5
-w2 = 1.0
-w3 = 0.5
-w4 = 0.5
-
-learning_rate = 0.01
-epochs = 50
 
 
 # 활성화 함수
@@ -18,7 +13,6 @@ def relu(x):
     return max(0.0, x)
 
 
-# 활성화 함수의 미분
 def relu_derivative(x):
     return 1.0 if x > 0 else 0.0
 
@@ -37,104 +31,196 @@ def forward(x, w1, w2, w3, w4):
     return z1, z2, h1, h2, prediction
 
 
-# 모델 학습
-for epoch in range(1, epochs + 1):
+# 1. 모델 학습
+def train():
 
-    total_loss = 0.0
+    w1 = 0.5
+    w2 = 1.0
+    w3 = 0.5
+    w4 = 0.5
 
-    dw1 = 0.0
-    dw2 = 0.0
-    dw3 = 0.0
-    dw4 = 0.0
+    learning_rate = 0.01
+    epochs = 50
 
-    for x, target in zip(inputs, targets):
+    for epoch in range(1, epochs + 1):
 
-        # 1. Forward
-        z1, z2, h1, h2, prediction = forward(
-            x, w1, w2, w3, w4
-        )
+        total_loss = 0.0
 
-        # 2. Loss
-        error = prediction - target
+        dw1 = 0.0
+        dw2 = 0.0
+        dw3 = 0.0
+        dw4 = 0.0
 
-        total_loss += error ** 2
+        for x, target in zip(inputs, targets):
 
-        # 3. 출력값에 대한 Gradient
-        dy = 2 * error
+            z1, z2, h1, h2, prediction = forward(
+                x, w1, w2, w3, w4
+            )
 
-        # 4. 출력층 역전파
-        dw3 += dy * h1
-        dw4 += dy * h2
+            error = prediction - target
 
-        # 5. 은닉층 역전파
-        dh1 = dy * w3
-        dh2 = dy * w4
+            total_loss += error ** 2
 
-        dz1 = dh1 * relu_derivative(z1)
-        dz2 = dh2 * relu_derivative(z2)
+            dy = 2 * error
 
-        dw1 += dz1 * x
-        dw2 += dz2 * x
+            # 출력층 역전파
+            dw3 += dy * h1
+            dw4 += dy * h2
 
-    # 6. Gradient 및 Loss의 평균
-    n = len(inputs)
+            # 은닉층 역전파
+            dh1 = dy * w3
+            dh2 = dy * w4
 
-    dw1 /= n
-    dw2 /= n
-    dw3 /= n
-    dw4 /= n
+            dz1 = dh1 * relu_derivative(z1)
+            dz2 = dh2 * relu_derivative(z2)
 
-    loss = total_loss / n
+            dw1 += dz1 * x
+            dw2 += dz2 * x
 
-    if epoch == 1 or epoch % 10 == 0:
+        n = len(inputs)
+
+        dw1 /= n
+        dw2 /= n
+        dw3 /= n
+        dw4 /= n
+
+        loss = total_loss / n
+
+        if epoch == 1 or epoch % 10 == 0:
+
+            print(
+                f"Epoch: {epoch:02d} | "
+                f"Loss: {loss:.10f} | "
+                f"W: [{w1:.8f}, {w2:.8f}, "
+                f"{w3:.8f}, {w4:.8f}]"
+            )
+
+        w1 -= learning_rate * dw1
+        w2 -= learning_rate * dw2
+        w3 -= learning_rate * dw3
+        w4 -= learning_rate * dw4
+
+    return w1, w2, w3, w4
+
+
+# 2. 모델 파일 저장
+def export_model(weights, path):
+
+    path.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    binary = struct.pack("<4f", *weights)
+
+    path.write_bytes(binary)
+
+    print("\n=== MODEL EXPORT ===")
+    print(f"Path: {path}")
+    print(f"Format: FP32 Little Endian")
+    print(f"Parameters: {len(weights)}")
+    print(f"File Size: {path.stat().st_size} B")
+    print(f"Binary: {binary.hex(' ')}")
+
+
+# 3. 모델 파일 로딩
+def load_model(path):
+
+    binary = path.read_bytes()
+
+    expected_size = struct.calcsize("<4f")
+
+    if len(binary) != expected_size:
+        raise ValueError("Invalid model size")
+
+    weights = struct.unpack("<4f", binary)
+
+    return weights
+
+
+# 4. Export 결과 검증
+def verify_model(original, loaded):
+
+    print("\n=== PARAMETER VERIFICATION ===")
+
+    for i, (before, after) in enumerate(
+        zip(original, loaded),
+        start=1
+    ):
+
+        error = abs(before - after)
 
         print(
-            f"Epoch: {epoch:02d} | "
-            f"Loss: {loss:.10f} | "
-            f"W: [{w1:.8f}, {w2:.8f}, "
-            f"{w3:.8f}, {w4:.8f}]"
+            f"W{i}: "
+            f"{before:.12f} -> "
+            f"{after:.12f} | "
+            f"Error: {error:.12f}"
         )
 
-    # 7. 모든 가중치 갱신
-    w1 -= learning_rate * dw1
-    w2 -= learning_rate * dw2
-    w3 -= learning_rate * dw3
-    w4 -= learning_rate * dw4
+    print("\n=== EXPORTED MODEL INFERENCE ===")
+
+    passed = True
+
+    for x in [1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 100.0]:
+
+        *_, prediction = forward(x, *loaded)
+
+        expected = x * 2.0
+
+        valid = math.isclose(
+            prediction,
+            expected,
+            rel_tol=1e-6,
+            abs_tol=1e-6
+        )
+
+        print(
+            f"Input: {x:6.1f} | "
+            f"Output: {prediction:.8f} | "
+            f"Expected: {expected:.1f} | "
+            f"{'PASS' if valid else 'FAIL'}"
+        )
+
+        passed = passed and valid
+
+    print(f"\nTest: {'PASS' if passed else 'FAIL'}")
+
+    return passed
 
 
-# 학습 완료
-print("\n=== TRAINING COMPLETE ===")
+# 메인 실행
+def main():
 
-print(f"W1: {w1:.8f}")
-print(f"W2: {w2:.8f}")
-print(f"W3: {w3:.8f}")
-print(f"W4: {w4:.8f}")
+    # 모델 학습
+    weights = train()
 
+    print("\n=== TRAINING COMPLETE ===")
 
-# 최종 Loss 검증
-total_loss = 0.0
+    for i, weight in enumerate(weights, start=1):
+        print(f"W{i}: {weight:.12f}")
 
-for x, target in zip(inputs, targets):
-
-    *_, prediction = forward(
-        x, w1, w2, w3, w4
+    # 모델 파일 경로
+    model_path = (
+        Path(__file__).resolve().parent.parent
+        / "model_artifacts"
+        / "trained_dense_model.bin"
     )
 
-    total_loss += (prediction - target) ** 2
+    # 모델 저장
+    export_model(weights, model_path)
 
-print(f"Final Loss: {total_loss / len(inputs)}")
+    # 저장된 모델 재로딩
+    loaded_weights = load_model(model_path)
 
-
-# 새로운 입력값 추론
-print("\n=== INFERENCE ===")
-
-for x in [5.0, 10.0, 100.0]:
-
-    *_, prediction = forward(
-        x, w1, w2, w3, w4
+    # 추론 검증
+    passed = verify_model(
+        weights,
+        loaded_weights
     )
 
-    print(
-        f"Input: {x} -> "
-        f"Output: {prediction:.6f}"
-    )
+    if not passed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

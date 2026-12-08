@@ -8,17 +8,20 @@
 
 #include "storage/byte_reader.h"
 #include "profiles/hardware_profile.h"
-#include "labs/nn/tiled_model_lab.h"
+#include "labs/nn/trained_model_lab.h"
 
 using namespace tinyai;
 
+// SD카드 설정
 constexpr int SD_SCK = 40;
 constexpr int SD_MISO = 39;
 constexpr int SD_MOSI = 14;
 constexpr int SD_CS = 12;
 
-constexpr std::uint32_t SD_SPI_HZ = 20000000;
+constexpr std::uint32_t SD_SPI_HZ =
+    20000000;
 
+// SD 파일 읽기 구현체
 class SdFileReader : public ByteReader
 {
 
@@ -72,14 +75,10 @@ bool SdFileReader::read_at(
     return actualRead == bytes;
 }
 
-std::uint32_t device_now_us()
-{
-    return static_cast<std::uint32_t>(micros());
-}
-
 void setup()
 {
 
+    // 1. Cardputer 초기화
     auto cfg = M5.config();
 
     M5Cardputer.begin(cfg, true);
@@ -98,28 +97,38 @@ void setup()
     lcd.setTextColor(TFT_WHITE);
     lcd.setCursor(0, 0);
 
+    // 2. SD카드 초기화
     SPI.begin(
         SD_SCK,
         SD_MISO,
         SD_MOSI,
         SD_CS);
 
-    if (!SD.begin(SD_CS, SPI, SD_SPI_HZ))
+    if (!SD.begin(
+            SD_CS,
+            SPI,
+            SD_SPI_HZ))
     {
+
         lcd.println("SD INIT FAILED");
+
         return;
     }
 
     lcd.println("SD INIT OK");
 
+    // 3. 학습된 모델 파일 열기
     File file = SD.open(
-        "/tiled_model.bin",
+        "/trained_dense_model.bin",
         FILE_READ);
 
     if (!file)
     {
+
         lcd.println("MODEL OPEN FAILED");
+
         SD.end();
+
         return;
     }
 
@@ -127,11 +136,12 @@ void setup()
 
     lcd.println("MODEL OPEN OK");
 
-    const uint32_t caps =
-        MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
-
+    // 4. Arena용 내부 RAM 확보
     HardwareProfile profile =
         cardputer_profile();
+
+    const uint32_t caps =
+        MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
 
     void *buffer = heap_caps_malloc(
         profile.arena_bytes,
@@ -148,22 +158,27 @@ void setup()
         return;
     }
 
+    // 5. 학습 모델 추론
     char report[384] = {};
 
-    bool passed = format_tiled_model_report(
-        reader,
-        buffer,
-        profile,
-        report,
-        sizeof(report),
-        device_now_us);
+    bool passed =
+        format_trained_model_report(
+            reader,
+            buffer,
+            profile,
+            report,
+            sizeof(report));
 
+    // 6. 자원 반환
     heap_caps_free(buffer);
 
     file.close();
+
     SD.end();
 
+    // 7. LCD 결과 출력
     lcd.fillScreen(TFT_BLACK);
+
     lcd.setCursor(0, 0);
 
     lcd.setTextColor(

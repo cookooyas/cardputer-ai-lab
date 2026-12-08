@@ -1,15 +1,23 @@
 #include <Arduino.h>
 #include <M5Cardputer.h>
-
 #include <SPI.h>
 #include <SD.h>
 #include <esp_heap_caps.h>
 
+#include <cstdint>
+
 #include "storage/byte_reader.h"
 #include "profiles/hardware_profile.h"
-#include "labs/nn/stream_model_lab.h"
+#include "labs/nn/tiled_model_lab.h"
 
 using namespace tinyai;
+
+constexpr int SD_SCK = 40;
+constexpr int SD_MISO = 39;
+constexpr int SD_MOSI = 14;
+constexpr int SD_CS = 12;
+
+constexpr std::uint32_t SD_SPI_HZ = 20000000;
 
 class SdFileReader : public ByteReader
 {
@@ -35,7 +43,6 @@ SdFileReader::SdFileReader(File &file)
 
 std::size_t SdFileReader::size() const
 {
-
     return file_.size();
 }
 
@@ -47,11 +54,9 @@ bool SdFileReader::read_at(
 
     std::size_t fileSize = size();
 
-    if (!destination ||
-        offset > fileSize ||
-        bytes > fileSize - offset)
+    if (
+        !destination || offset > fileSize || bytes > fileSize - offset)
     {
-
         return false;
     }
 
@@ -67,10 +72,14 @@ bool SdFileReader::read_at(
     return actualRead == bytes;
 }
 
+std::uint32_t device_now_us()
+{
+    return static_cast<std::uint32_t>(micros());
+}
+
 void setup()
 {
 
-    // 1. Cardputer 및 LCD 초기화
     auto cfg = M5.config();
 
     M5Cardputer.begin(cfg, true);
@@ -89,36 +98,28 @@ void setup()
     lcd.setTextColor(TFT_WHITE);
     lcd.setCursor(0, 0);
 
-    // 2. SD카드 초기화
     SPI.begin(
-        40, // SCK
-        39, // MISO
-        14, // MOSI
-        12  // CS
-    );
+        SD_SCK,
+        SD_MISO,
+        SD_MOSI,
+        SD_CS);
 
-    if (!SD.begin(12, SPI, 4000000))
+    if (!SD.begin(SD_CS, SPI, SD_SPI_HZ))
     {
-
         lcd.println("SD INIT FAILED");
-
         return;
     }
 
     lcd.println("SD INIT OK");
 
-    // 3. 모델 파일 열기
     File file = SD.open(
-        "/stream_model.bin",
+        "/tiled_model.bin",
         FILE_READ);
 
     if (!file)
     {
-
         lcd.println("MODEL OPEN FAILED");
-
         SD.end();
-
         return;
     }
 
@@ -126,18 +127,9 @@ void setup()
 
     lcd.println("MODEL OPEN OK");
 
-    // 4. 실제 내부 RAM 확인
     const uint32_t caps =
-        MALLOC_CAP_INTERNAL |
-        MALLOC_CAP_8BIT;
+        MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
 
-    std::size_t heapBefore =
-        heap_caps_get_free_size(caps);
-
-    std::size_t largestBlock =
-        heap_caps_get_largest_free_block(caps);
-
-    // 5. Memory Arena용 공간 확보
     HardwareProfile profile =
         cardputer_profile();
 
@@ -150,41 +142,27 @@ void setup()
 
         lcd.println("ARENA ALLOCATION FAILED");
 
-        lcd.printf(
-            "Free: %u B\n",
-            (unsigned)heapBefore);
-
-        lcd.printf(
-            "Largest: %u B\n",
-            (unsigned)largestBlock);
-
         file.close();
         SD.end();
 
         return;
     }
 
-    // 6. 공통 추론 로직 실행
     char report[384] = {};
 
-    unsigned long start = millis();
-
-    bool passed = format_stream_model_report(
+    bool passed = format_tiled_model_report(
         reader,
         buffer,
         profile,
         report,
-        sizeof(report));
+        sizeof(report),
+        device_now_us);
 
-    unsigned long elapsed = millis() - start;
-
-    // 7. 자원 반환
     heap_caps_free(buffer);
 
     file.close();
     SD.end();
 
-    // 8. LCD 결과 출력
     lcd.fillScreen(TFT_BLACK);
     lcd.setCursor(0, 0);
 
@@ -192,24 +170,9 @@ void setup()
         passed ? TFT_GREEN : TFT_RED);
 
     lcd.print(report);
-
-    lcd.setTextColor(TFT_WHITE);
-
-    lcd.printf(
-        "Elapsed: %lu ms\n",
-        elapsed);
-
-    lcd.printf(
-        "Heap Before: %u B\n",
-        (unsigned)heapBefore);
-
-    lcd.printf(
-        "Largest: %u B\n",
-        (unsigned)largestBlock);
 }
 
 void loop()
 {
-
     delay(1000);
 }

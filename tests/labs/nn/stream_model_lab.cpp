@@ -47,10 +47,35 @@ namespace tinyai
         void *buffer,
         const HardwareProfile &profile,
         char *output,
-        std::size_t outputSize)
+        std::size_t outputSize,
+        ClockMicros now_us)
     {
 
+        // ==================================
+        // 0. 성능 측정 변수 초기화
+        // ==================================
+
+        if (!now_us)
+        {
+
+            std::snprintf(
+                output,
+                outputSize,
+                "Invalid clock\n"
+                "Test: FAIL\n");
+
+            return false;
+        }
+
+        std::uint32_t totalStart = now_us();
+
+        std::uint32_t readUs = 0;
+        std::uint32_t computeUs = 0;
+
+        // ==================================
         // 1. 모델 파일 크기 검증
+        // ==================================
+
         if (reader.size() != MODEL_BYTES)
         {
 
@@ -63,7 +88,10 @@ namespace tinyai
             return false;
         }
 
-        // 2. 메모리 확보
+        // ==================================
+        // 2. Memory Arena 초기화
+        // ==================================
+
         MemoryArena arena(
             buffer,
             profile.arena_bytes);
@@ -94,7 +122,10 @@ namespace tinyai
         WeightBlock *weights = new (weightMemory)
             WeightBlock;
 
+        // ==================================
         // 3. 입력 데이터 초기화
+        // ==================================
+
         for (std::size_t i = 0; i < WIDTH; i++)
         {
 
@@ -106,18 +137,30 @@ namespace tinyai
 
         std::size_t totalRead = 0;
 
+        // ==================================
         // 4. Layer별 스트리밍 추론
+        // ==================================
+
         for (std::size_t i = 0; i < LAYERS; i++)
         {
 
             std::size_t offset =
                 i * sizeof(WeightBlock);
 
-            // 외부 저장장치에서 가중치 읽기
-            if (!reader.read_at(
-                    offset,
-                    weights->values,
-                    sizeof(WeightBlock)))
+            // ------------------------------
+            // 4-1. 가중치 읽기 시간 측정
+            // ------------------------------
+
+            std::uint32_t readStart = now_us();
+
+            bool readOk = reader.read_at(
+                offset,
+                weights->values,
+                sizeof(WeightBlock));
+
+            readUs += now_us() - readStart;
+
+            if (!readOk)
             {
 
                 std::snprintf(
@@ -132,7 +175,12 @@ namespace tinyai
 
             totalRead += sizeof(WeightBlock);
 
-            // 신경망 연산
+            // ------------------------------
+            // 4-2. CPU 연산 시간 측정
+            // ------------------------------
+
+            std::uint32_t computeStart = now_us();
+
             dense_forward(
                 input,
                 weights->values,
@@ -142,13 +190,22 @@ namespace tinyai
                 WIDTH,
                 Activation::Linear);
 
-            // Ping-Pong
+            computeUs += now_us() - computeStart;
+
+            // ------------------------------
+            // 4-3. Ping-Pong 포인터 교환
+            // ------------------------------
+
             float *temp = input;
+
             input = result;
             result = temp;
         }
 
-        // 5. 전체 출력 검증
+        // ==================================
+        // 5. 전체 출력값 검증
+        // ==================================
+
         bool passed = true;
 
         for (std::size_t i = 0; i < WIDTH; i++)
@@ -159,11 +216,15 @@ namespace tinyai
 
             if (input[i] != expected)
             {
+
                 passed = false;
             }
         }
 
+        // ==================================
         // 6. 메모리 및 읽기 용량 검증
+        // ==================================
+
         MemoryStats stats = arena.stats();
 
         passed =
@@ -175,7 +236,20 @@ namespace tinyai
             stats.allocations == 2 &&
             stats.failures == 0;
 
-        // 7. 결과 출력
+        // ==================================
+        // 7. 전체 실행 시간 계산
+        // ==================================
+
+        std::uint32_t totalUs =
+            now_us() - totalStart;
+
+        std::uint32_t overheadUs =
+            totalUs - readUs - computeUs;
+
+        // ==================================
+        // 8. 최종 결과 출력
+        // ==================================
+
         std::snprintf(
             output,
             outputSize,
@@ -188,9 +262,14 @@ namespace tinyai
             "Peak: %u B\n"
             "Allocations: %u\n"
             "Y: %.0f %.0f %.0f\n"
+            "Read us: %u\n"
+            "CPU us: %u\n"
+            "Other us: %u\n"
+            "Total us: %u\n"
             "Test: %s\n",
 
             profile.name,
+
             (unsigned)MODEL_BYTES,
             (unsigned)totalRead,
             (unsigned)stats.used,
@@ -200,6 +279,11 @@ namespace tinyai
             input[0],
             input[1],
             input[2],
+
+            (unsigned)readUs,
+            (unsigned)computeUs,
+            (unsigned)overheadUs,
+            (unsigned)totalUs,
 
             passed ? "PASS" : "FAIL");
 

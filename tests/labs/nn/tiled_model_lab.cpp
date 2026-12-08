@@ -1,6 +1,7 @@
 #include "tiled_model_lab.h"
 
 #include "memory/memory_arena.h"
+#include "memory/memory_planner.h"
 #include "nn/dense_layer.h"
 
 #include <cstdio>
@@ -14,28 +15,28 @@ namespace tinyai
 
         constexpr std::size_t INPUT_SIZE = 512;
         constexpr std::size_t OUTPUT_SIZE = 512;
-        constexpr std::size_t TILE_ROWS = 32;
+
+        constexpr std::size_t MAX_WEIGHT_BUFFER =
+            64 * 1024;
 
         constexpr std::size_t MODEL_BYTES =
             INPUT_SIZE * OUTPUT_SIZE * sizeof(float);
 
         struct Workspace
         {
+
             float input[INPUT_SIZE];
             float output[OUTPUT_SIZE];
             float bias[OUTPUT_SIZE];
         };
 
-        struct WeightTile
-        {
-            float values[TILE_ROWS * INPUT_SIZE];
-        };
+        static_assert(
+            sizeof(float) == 4,
+            "FP32 required");
 
-        static_assert(sizeof(float) == 4,
-                      "FP32 required");
-
-        static_assert(sizeof(WeightTile) == 65536,
-                      "Invalid tile size");
+        static_assert(
+            sizeof(Workspace) == 6144,
+            "Invalid workspace size");
 
     }
 
@@ -48,11 +49,14 @@ namespace tinyai
         TiledClockMicros now_us)
     {
 
-        if (!now_us || reader.size() != MODEL_BYTES)
+        if (
+            !now_us || reader.size() != MODEL_BYTES)
         {
             std::snprintf(
                 output, outputSize,
-                "Invalid model or clock\nTest: FAIL\n");
+                "Invalid model or clock\n"
+                "Test: FAIL\n");
+
             return false;
         }
 
@@ -60,41 +64,73 @@ namespace tinyai
         std::uint32_t readUs = 0;
         std::uint32_t computeUs = 0;
 
+        // 1. 실행 계획 생성
+        DenseMemoryPlan plan =
+            MemoryPlanner::createPlan(
+                INPUT_SIZE,
+                OUTPUT_SIZE,
+                profile.arena_bytes,
+                MAX_WEIGHT_BUFFER);
+
+        // 실행 가능한 계획인지 확인
+        if (!plan.executable)
+        {
+
+            std::snprintf(
+                output, outputSize,
+                "MEMORY PLANNER\n"
+                "Cap: %u B\n"
+                "Plan: REJECTED\n"
+                "Insufficient memory\n"
+                "Test: FAIL\n",
+                static_cast<unsigned>(
+                    profile.arena_bytes));
+
+            return false;
+        }
+
+        // 2. 실제 Arena 생성
         MemoryArena arena(
             buffer,
             profile.arena_bytes);
 
+        // Planner가 계산한 크기로 메모리 할당
         void *workMemory = arena.allocate(
-            sizeof(Workspace),
+            plan.workspace_bytes,
             alignof(Workspace));
 
         void *tileMemory = arena.allocate(
-            sizeof(WeightTile),
-            alignof(WeightTile));
+            plan.tile_bytes,
+            alignof(float));
 
         if (!workMemory || !tileMemory)
         {
+
             std::snprintf(
                 output, outputSize,
-                "Allocation failed\nTest: FAIL\n");
+                "Allocation failed\n"
+                "Test: FAIL\n");
+
             return false;
         }
 
         Workspace *work =
             new (workMemory) Workspace{};
 
-        WeightTile *tile =
-            new (tileMemory) WeightTile;
+        float *weights =
+            new (tileMemory) float[plan.tile_rows * INPUT_SIZE];
 
-        // 입력 및 bias 초기화
+        // 3. 입력값 초기화
         for (std::size_t i = 0; i < INPUT_SIZE; i++)
         {
+
             work->input[i] =
                 (i % 2 == 0) ? 2.0f : 1.0f;
         }
 
         for (std::size_t i = 0; i < OUTPUT_SIZE; i++)
         {
+
             work->bias[i] =
                 static_cast<float>(i % 5) - 2.0f;
         }
@@ -102,53 +138,57 @@ namespace tinyai
         std::size_t totalRead = 0;
         std::size_t tileCount = 0;
 
-        // 행렬을 Tile 단위로 분할하여 연산
+        // 4. 계획에 따른 Tiled Computation
         for (
             std::size_t firstRow = 0;
             firstRow < OUTPUT_SIZE;
-            firstRow += TILE_ROWS)
+            firstRow += plan.tile_rows)
         {
 
-            std::size_t rows = OUTPUT_SIZE - firstRow;
+            std::size_t rows =
+                OUTPUT_SIZE - firstRow;
 
-            if (rows > TILE_ROWS)
+            if (rows > plan.tile_rows)
             {
-                rows = TILE_ROWS;
+                rows = plan.tile_rows;
             }
 
             std::size_t offset =
-                firstRow * INPUT_SIZE * sizeof(float);
+                firstRow * plan.row_bytes;
 
             std::size_t bytes =
-                rows * INPUT_SIZE * sizeof(float);
+                rows * plan.row_bytes;
 
-            // 1. SD에서 현재 Tile 읽기
+            // SD 또는 PC 파일에서 가중치 읽기
             std::uint32_t readStart = now_us();
 
             bool readOk = reader.read_at(
                 offset,
-                tile->values,
+                weights,
                 bytes);
 
             readUs += now_us() - readStart;
 
             if (!readOk)
             {
+
                 std::snprintf(
                     output, outputSize,
-                    "Tile read failed: %u\nTest: FAIL\n",
+                    "Tile read failed: %u\n"
+                    "Test: FAIL\n",
                     static_cast<unsigned>(tileCount + 1));
+
                 return false;
             }
 
             totalRead += bytes;
 
-            // 2. 현재 Tile에 해당하는 출력 연산
+            // Dense 연산
             std::uint32_t computeStart = now_us();
 
             dense_forward(
                 work->input,
-                tile->values,
+                weights,
                 work->bias + firstRow,
                 work->output + firstRow,
                 INPUT_SIZE,
@@ -160,7 +200,7 @@ namespace tinyai
             tileCount++;
         }
 
-        // 3. 전체 출력값 검증
+        // 5. 전체 결과 검증
         std::size_t errors = 0;
 
         for (std::size_t i = 0; i < OUTPUT_SIZE; i++)
@@ -178,17 +218,21 @@ namespace tinyai
         MemoryStats stats = arena.stats();
 
         bool passed =
-            errors == 0 && totalRead == MODEL_BYTES && tileCount == (OUTPUT_SIZE + TILE_ROWS - 1) / TILE_ROWS && stats.used == sizeof(Workspace) + sizeof(WeightTile) && stats.allocations == 2 && stats.failures == 0;
+            errors == 0 && totalRead == MODEL_BYTES && tileCount == plan.tile_count && stats.used == plan.required_bytes && stats.allocations == 2 && stats.failures == 0;
 
-        std::uint32_t totalUs = now_us() - totalStart;
+        std::uint32_t totalUs =
+            now_us() - totalStart;
 
+        // 6. 결과 출력
         std::snprintf(
             output,
             outputSize,
-            "TILED COMPUTATION\n"
-            "Model: %u B\n"
+
+            "MEMORY PLANNER\n"
+            "Cap: %u B\n"
+            "Work: %u B\n"
             "Tile: %u B\n"
-            "Tiles: %u\n"
+            "Rows: %u Tiles: %u\n"
             "Read: %u B\n"
             "Arena: %u B\n"
             "Y: %.0f %.0f %.0f\n"
@@ -199,8 +243,18 @@ namespace tinyai
             "Total us: %u\n"
             "Test: %s\n",
 
-            static_cast<unsigned>(MODEL_BYTES),
-            static_cast<unsigned>(sizeof(WeightTile)),
+            static_cast<unsigned>(
+                profile.arena_bytes),
+
+            static_cast<unsigned>(
+                plan.workspace_bytes),
+
+            static_cast<unsigned>(
+                plan.tile_bytes),
+
+            static_cast<unsigned>(
+                plan.tile_rows),
+
             static_cast<unsigned>(tileCount),
             static_cast<unsigned>(totalRead),
             static_cast<unsigned>(stats.used),

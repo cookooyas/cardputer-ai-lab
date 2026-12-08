@@ -8,6 +8,7 @@
 #include <cstring>
 #include <chrono>
 #include <cstdint>
+#include <cerrno>
 
 using namespace tinyai;
 
@@ -37,6 +38,7 @@ HostFileReader::HostFileReader(const char *path)
 
     if (file_)
     {
+
         std::streamoff end = file_.tellg();
 
         if (end >= 0)
@@ -94,10 +96,13 @@ int main(int argc, char *argv[])
 {
 
     if (
-        argc != 3 || std::strcmp(argv[1], "--profile") != 0)
+        (argc != 3 && argc != 5) || std::strcmp(argv[1], "--profile") != 0)
     {
+
         std::printf(
-            "Usage: --profile windows|cardputer\n");
+            "Usage: --profile windows|cardputer "
+            "[--arena-kib N]\n");
+
         return 1;
     }
 
@@ -117,6 +122,37 @@ int main(int argc, char *argv[])
             ? windows_profile()
             : cardputer_profile();
 
+    // Arena 용량을 직접 지정하는 옵션
+    if (argc == 5)
+    {
+
+        if (
+            std::strcmp(argv[3], "--arena-kib") != 0 || argv[4][0] < '0' || argv[4][0] > '9')
+        {
+
+            std::printf("Invalid arena option\n");
+            return 1;
+        }
+
+        char *end = nullptr;
+
+        errno = 0;
+
+        unsigned long kib =
+            std::strtoul(argv[4], &end, 10);
+
+        if (
+            errno != 0 || *end != '\0' || kib == 0 || kib > profile.arena_bytes / 1024)
+        {
+
+            std::printf("Invalid arena capacity\n");
+            return 1;
+        }
+
+        profile.arena_bytes =
+            static_cast<std::size_t>(kib) * 1024;
+    }
+
     HostFileReader reader(
         "model_artifacts/tiled_model.bin");
 
@@ -125,6 +161,7 @@ int main(int argc, char *argv[])
 
     if (!buffer)
     {
+
         std::printf("Arena allocation failed\n");
         return 1;
     }
@@ -140,9 +177,6 @@ int main(int argc, char *argv[])
         host_now_us);
 
     std::printf("Profile: %s\n", profile.name);
-    std::printf(
-        "Capacity: %u B\n",
-        static_cast<unsigned>(profile.arena_bytes));
     std::printf("%s", report);
 
     std::free(buffer);

@@ -7,11 +7,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(tinyai STATIC
     inference_core/operators.cpp
+
     inference_core/memory/memory_arena.cpp
+    inference_core/memory/memory_planner.cpp
+
     inference_core/profiles/hardware_profile.cpp
+
     inference_core/math/vector_ops.cpp
     inference_core/math/matrix_ops.cpp
     inference_core/math/activation_ops.cpp
+
     inference_core/nn/neuron.cpp
     inference_core/nn/dense_layer.cpp
 )
@@ -21,6 +26,7 @@ target_include_directories(
 )
 
 add_library(tinyai_labs STATIC
+
     tests/labs/basics/type_sizes.cpp
     tests/labs/basics/pointer_lab.cpp
     tests/labs/basics/memory_lab.cpp

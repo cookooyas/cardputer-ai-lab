@@ -1,0 +1,20 @@
+the cat is small.
+the dog is big.
+the cat likes milk.
+the dog likes meat.
+the bird can fly.
+the fish can swim.
+the sun is bright.
+the moon is white.
+tom has a cat.
+john has a dog.
+tom likes his cat.
+john likes his dog.
+the cat drinks milk.
+the dog eats meat.
+the bird is in the tree.
+the fish is in the water.
+the boy reads a book.
+the girl plays with a ball.
+the boy likes the dog.
+the girl likes the cat.

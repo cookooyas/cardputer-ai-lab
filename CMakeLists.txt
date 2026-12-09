@@ -96,10 +96,11 @@ target_link_libraries(
 )
 
 add_executable(
-    trained_model_lab
-    host_runtime/trained_model_lab.cpp
+    neural_model_lab
+    host_runtime/neural_model_lab.cpp
 )
 
 target_link_libraries(
-    trained_model_lab PRIVATE tinyai_labs
+    neural_model_lab
+    PRIVATE tinyai
 )

@@ -44,3 +44,10 @@ build/
 # Model training artifacts
 /model_artifacts/dialogue_bpe_v2/
 /model_artifacts/dialogue_bpe_v3/
+
+# Legacy dialogue datasets
+/datasets/dialogue/
+/datasets/dialogue_raw/
+
+# Generated neural model
+/model_artifacts/neural_model.bin

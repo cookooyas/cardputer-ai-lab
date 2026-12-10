@@ -122,11 +122,22 @@ class NumpyTransformer:
         logits, _, _ = self._forward(self._ids(token_ids))
         return logits
 
-    def loss_and_gradients(self, token_ids, targets):
+    def loss_and_gradients(self, token_ids, targets, loss_mask=None):
         ids = self._ids(token_ids)
         targets = self._ids(targets)
         if ids.shape != targets.shape:
             raise ValueError("Input and target length mismatch")
+
+        if loss_mask is None:
+            active = np.ones(len(ids), dtype=bool)
+        else:
+            active = np.asarray(loss_mask)
+            if active.shape != ids.shape or not np.all((active == 0) | (active == 1)):
+                raise ValueError("Invalid loss mask")
+            active = active.astype(bool)
+        count = int(active.sum())
+        if not count:
+            raise ValueError("Loss mask has no target tokens")
 
         p = self.params
         logits, hidden, caches = self._forward(ids)
@@ -137,10 +148,11 @@ class NumpyTransformer:
         shifted = logits - logits.max(axis=-1, keepdims=True)
         exp = np.exp(shifted)
         total = exp.sum(axis=-1, keepdims=True)
-        loss = np.mean(np.log(total[:, 0]) - shifted[rows, targets])
+        loss = np.mean((np.log(total[:, 0]) - shifted[rows, targets])[active])
         dlogits = exp / total
         dlogits[rows, targets] -= 1.0
-        dlogits /= n
+        dlogits[~active] = 0.0
+        dlogits /= count
 
         grads = {}
         grads["lm_head.weights"] = dlogits.T @ hidden

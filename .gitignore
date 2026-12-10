@@ -15,3 +15,32 @@ build/
 
 # VSCode
 .vscode/
+
+# TinyStories datasets
+datasets/tinystories_raw/
+datasets/tinystories/
+datasets/tinystories_32/
+
+# Generated model checkpoints
+model_artifacts/*.json
+model_artifacts/**/*.json
+model_artifacts/**/*.npz
+model_artifacts/**/history.csv
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build artifacts
+build/
+.pio/
+
+# Downloaded datasets
+/datasets/dialogue_v3_raw/
+/datasets/dialogue_v3/
+
+# Model training artifacts
+/model_artifacts/dialogue_bpe_v2/
+/model_artifacts/dialogue_bpe_v3/

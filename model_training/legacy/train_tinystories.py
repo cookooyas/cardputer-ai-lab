@@ -1,3 +1,9 @@
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 import json
 import math
@@ -29,7 +35,7 @@ from sampling import (
 from prepare_tinystories import VOCAB
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 DATA_DIR = ROOT / "datasets/tinystories"
 

@@ -1,4 +1,10 @@
 """Train the manually differentiated NumPy Transformer; resume at epoch boundaries."""
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 import csv
 import hashlib
@@ -17,7 +23,7 @@ from prepare_tinystories import VOCAB
 from train_tinystories import load_checkpoint
 from sampling import get_probabilities, sample_token
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = dict(dim=64, heads=4, hidden=128, layers=4, context=128,
                 seed=42, lr=0.001, patience=6, lr_patience=2,
                 min_lr=0.00005, train_eval_stories=256)

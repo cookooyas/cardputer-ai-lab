@@ -1,4 +1,10 @@
 """Assistant-only SFT and interactive chat for existing transformer-v1 checkpoints."""
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 import csv
 import json
@@ -12,7 +18,7 @@ from train_tinystories_numpy import atomic_write
 from prepare_tinystories import normalize_text
 from sampling import get_probabilities, sample_token
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RUN = ROOT/'model_artifacts/chat_numpy_medium'
 DEFAULT_BASE = ROOT/'model_artifacts/tinystories_numpy_medium/best.json'
 

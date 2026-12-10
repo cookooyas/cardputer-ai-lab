@@ -1,4 +1,10 @@
 """Read-only diagnosis of dialogue-bpe-v1 training. Run from model_training/."""
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 from collections import Counter
 from pathlib import Path

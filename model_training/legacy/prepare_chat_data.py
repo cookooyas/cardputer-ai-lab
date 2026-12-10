@@ -1,11 +1,17 @@
 """Prepare short English multi-turn dialogs from cached HF Parquet files."""
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 import json
 import random
 from pathlib import Path
 from prepare_tinystories import normalize_text
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 REPO = 'HuggingFaceTB/everyday-conversations-llama3.1-2k'
 FILES = {s: f'data/{s}_sft-00000-of-00001.parquet' for s in ('train','test')}
 

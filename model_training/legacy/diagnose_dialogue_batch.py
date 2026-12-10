@@ -2,6 +2,12 @@
 Uses real training examples and fresh weights; never writes checkpoints.
 Run from model_training/ with the existing dialogue scripts.
 """
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 from collections import Counter
 import math

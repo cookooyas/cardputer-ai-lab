@@ -1,4 +1,10 @@
 """From-scratch dialogue-only BPE Transformer, with exact epoch-boundary resume."""
+
+# Legacy entry point: shared engine modules remain in model_training/.
+import sys as _legacy_sys
+from pathlib import Path as _LegacyPath
+_legacy_sys.path.insert(1, str(_LegacyPath(__file__).resolve().parents[1]))
+
 import argparse
 import csv
 import hashlib
@@ -14,7 +20,7 @@ from numpy_transformer import NumpyTransformer, NumpyAdam
 from dialogue_tokenizer import DialogueTokenizer, BOS, USER, ASSISTANT, EOS
 from prepare_dialogue_data import normalize
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 DEFAULT=dict(dim=128,hidden=256,heads=4,layers=4,context=128,vocab_size=1024,seed=42,
              lr=0.001,min_lr=0.00005,patience=6,lr_patience=2,assistant_only=False)
 FORMAT='dialogue-bpe-v1'
